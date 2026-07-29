@@ -1,0 +1,22 @@
+{
+  "name": "com.aleshmandr.bounds-pivot",
+  "displayName": "Bounds Pivot",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "description": "A Scene view transform tool for positioning, rotating, and scaling GameObjects around a configurable bounds-relative pivot.",
+  "keywords": [
+    "editor",
+    "pivot",
+    "scene-view",
+    "transform"
+  ],
+  "author": {
+    "name": "Alexander Papchikhin",
+    "url": "https://github.com/Aleshmandr"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aleshmandr/BoundsPivot.git"
+  }
+}
