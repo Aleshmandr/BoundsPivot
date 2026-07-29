@@ -7,8 +7,7 @@ namespace BoundsPivot.Editor
 {
     internal static class BoundsPivotIcons
     {
-        private const string Tooltip =
-            "Bounds Pivot: transform the selected GameObject around a bounds-relative pivot";
+        private const string Tooltip = "Bounds Pivot: transform the selected GameObject around a bounds-relative pivot";
 
         private static readonly Dictionary<string, Texture2D> Textures = new();
         private static readonly GUIContent ToolbarContent = new();
@@ -18,8 +17,7 @@ namespace BoundsPivot.Editor
             get
             {
                 var darkPrefix = EditorGUIUtility.isProSkin ? "d_" : string.Empty;
-                var retinaSuffix =
-                    EditorGUIUtility.pixelsPerPoint > 1f ? "@2x" : string.Empty;
+                var retinaSuffix = EditorGUIUtility.pixelsPerPoint > 1f ? "@2x" : string.Empty;
                 return LoadTexture($"{darkPrefix}BoundsPivotTool{retinaSuffix}.png");
             }
         }
@@ -45,8 +43,7 @@ namespace BoundsPivot.Editor
             foreach (var iconGuid in iconGuids)
             {
                 var path = AssetDatabase.GUIDToAssetPath(iconGuid);
-                if (Path.GetFileName(path) != fileName ||
-                    !path.Replace('\\', '/').Contains("/Editor/Icons/"))
+                if (Path.GetFileName(path) != fileName || !path.Replace('\\', '/').Contains("/Editor/Icons/"))
                 {
                     continue;
                 }

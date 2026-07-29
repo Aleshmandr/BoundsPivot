@@ -7,19 +7,16 @@ namespace BoundsPivot.Editor
     [EditorTool("Bounds Pivot")]
     internal sealed class BoundsPivotTool : EditorTool
     {
-        private static readonly Color BoundsColor =
-            new(0.25f, 0.72f, 1f, 0.7f);
+        private static readonly Color BoundsColor = new(0.25f, 0.72f, 1f, 0.7f);
 
         private int undoGroup = -1;
         private int lastHotControl;
         private int dragTargetId;
         private Vector3? dragPivotLocal;
 
-        public override GUIContent toolbarIcon =>
-            BoundsPivotIcons.CurrentToolbarContent;
+        public override GUIContent toolbarIcon => BoundsPivotIcons.CurrentToolbarContent;
 
-        public override bool IsAvailable() =>
-            BoundsPivotController.TryGetTarget(out _, out _);
+        public override bool IsAvailable() => BoundsPivotController.TryGetTarget(out _, out _);
 
         public override void OnActivated()
         {
@@ -34,17 +31,13 @@ namespace BoundsPivot.Editor
 
         public override void OnToolGUI(EditorWindow window)
         {
-            if (window is not SceneView ||
-                !BoundsPivotController.TryGetTarget(
-                    out var pivotTarget,
-                    out _))
+            if (window is not SceneView || !BoundsPivotController.TryGetTarget(out var pivotTarget, out _))
             {
                 FinishUndoGroup();
                 return;
             }
 
-            if (dragPivotLocal.HasValue &&
-                dragTargetId != pivotTarget.Transform.GetInstanceID())
+            if (dragPivotLocal.HasValue && dragTargetId != pivotTarget.Transform.GetInstanceID())
             {
                 FinishUndoGroup();
             }
@@ -57,35 +50,23 @@ namespace BoundsPivot.Editor
             var localScale = pivotTarget.Transform.localScale;
 
             EditorGUI.BeginChangeCheck();
-            Handles.TransformHandle(
-                ref pivotWorld,
-                ref rotation,
-                ref localScale);
+            Handles.TransformHandle(ref pivotWorld, ref rotation, ref localScale);
             var changed = EditorGUI.EndChangeCheck();
             var currentHotControl = GUIUtility.hotControl;
 
-            if (currentHotControl != 0 &&
-                lastHotControl == 0 &&
-                !dragPivotLocal.HasValue)
-            {
-                dragPivotLocal = pivotLocal;
-                dragTargetId = pivotTarget.Transform.GetInstanceID();
-            }
-
             if (changed)
             {
+                if (currentHotControl != 0 && !dragPivotLocal.HasValue)
+                {
+                    dragPivotLocal = pivotLocal;
+                    dragTargetId = pivotTarget.Transform.GetInstanceID();
+                }
+
                 BeginUndoGroup(currentHotControl);
-                BoundsPivotController.ApplyHandle(
-                    pivotTarget,
-                    pivotLocal,
-                    pivotWorld,
-                    rotation,
-                    localScale);
+                BoundsPivotController.ApplyHandle(pivotTarget, pivotLocal, pivotWorld, rotation, localScale);
             }
 
-            if (undoGroup >= 0 &&
-                lastHotControl != 0 &&
-                currentHotControl == 0)
+            if (lastHotControl != 0 && currentHotControl == 0)
             {
                 FinishUndoGroup();
             }
@@ -100,25 +81,15 @@ namespace BoundsPivot.Editor
 
         private static void DrawBounds(in BoundsPivotTarget target)
         {
-            using (new Handles.DrawingScope(
-                       BoundsColor,
-                       target.Transform.localToWorldMatrix))
+            using (new Handles.DrawingScope(BoundsColor, target.Transform.localToWorldMatrix))
             {
-                Handles.DrawWireCube(
-                    target.LocalBounds.center,
-                    target.LocalBounds.size);
+                Handles.DrawWireCube(target.LocalBounds.center, target.LocalBounds.size);
             }
 
             using (new Handles.DrawingScope(BoundsColor))
             {
-                var markerSize =
-                    HandleUtility.GetHandleSize(target.PivotWorld) * 0.045f;
-                Handles.DotHandleCap(
-                    0,
-                    target.PivotWorld,
-                    Quaternion.identity,
-                    markerSize,
-                    EventType.Repaint);
+                var markerSize = HandleUtility.GetHandleSize(target.PivotWorld) * 0.045f;
+                Handles.DotHandleCap(0, target.PivotWorld, Quaternion.identity, markerSize, EventType.Repaint);
             }
         }
 

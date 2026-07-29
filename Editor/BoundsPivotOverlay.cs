@@ -15,9 +15,7 @@ namespace BoundsPivot.Editor
         defaultLayout = Layout.Panel,
         defaultWidth = 360,
         minWidth = 320)]
-    internal sealed class BoundsPivotOverlay :
-        IMGUIOverlay,
-        ITransientOverlay
+    internal sealed class BoundsPivotOverlay : IMGUIOverlay, ITransientOverlay
     {
         private const float LabelWidth = 86f;
         private const float FieldWidth = 52f;
@@ -36,8 +34,7 @@ namespace BoundsPivot.Editor
         private Quaternion observedLocalRotation;
         private Vector3 displayedLocalEulerAngles;
 
-        public bool visible =>
-            ToolManager.activeToolType == typeof(BoundsPivotTool);
+        public bool visible => ToolManager.activeToolType == typeof(BoundsPivotTool);
 
         public override void OnCreated()
         {
@@ -62,9 +59,7 @@ namespace BoundsPivot.Editor
 
         public override void OnGUI()
         {
-            if (!BoundsPivotController.TryGetTarget(
-                    out var target,
-                    out _))
+            if (!BoundsPivotController.TryGetTarget(out var target, out _))
             {
                 FinishUndoGroup();
                 return;
@@ -82,25 +77,17 @@ namespace BoundsPivot.Editor
                 EditorGUIUtility.fieldWidth = FieldWidth;
 
                 EditorGUI.BeginChangeCheck();
-                var boundsPivot = EditorGUI.Vector3Field(
-                    EditorGUILayout.GetControlRect(),
-                    "Bounds Pivot",
-                    target.BoundsPivot);
+                var boundsPivot = EditorGUI.Vector3Field(EditorGUILayout.GetControlRect(), "Bounds Pivot", target.BoundsPivot);
                 if (EditorGUI.EndChangeCheck())
                 {
-                    BoundsPivotController.SetBoundsPivot(
-                        target,
-                        boundsPivot);
-                    if (!BoundsPivotController.TryGetTarget(
-                            out target,
-                            out _))
+                    BoundsPivotController.SetBoundsPivot(target, boundsPivot);
+                    if (!BoundsPivotController.TryGetTarget(out target, out _))
                     {
                         return;
                     }
                 }
 
-                var localEulerAngles =
-                    GetDisplayedLocalEulerAngles(target.Transform);
+                var localEulerAngles = GetDisplayedLocalEulerAngles(target.Transform);
 
                 EditorGUI.BeginChangeCheck();
                 var position = EditorGUI.Vector3Field(
@@ -120,11 +107,7 @@ namespace BoundsPivot.Editor
                 FinishUndoGroupIfControlChanged(targetId);
                 if (transformChanged)
                 {
-                    ApplyTransformEdit(
-                        target,
-                        position,
-                        rotation,
-                        scale);
+                    ApplyTransformEdit(target, position, rotation, scale);
                 }
             }
             finally
@@ -135,17 +118,11 @@ namespace BoundsPivot.Editor
             }
         }
 
-        private void ApplyTransformEdit(
-            in BoundsPivotTarget target,
-            Vector3 position,
-            Vector3 rotation,
-            Vector3 scale)
+        private void ApplyTransformEdit(in BoundsPivotTarget target, Vector3 position, Vector3 rotation, Vector3 scale)
         {
             var hotControl = GUIUtility.hotControl;
             var usesHotControl = hotControl != 0;
-            var control = usesHotControl
-                ? hotControl
-                : GUIUtility.keyboardControl;
+            var control = usesHotControl ? hotControl : GUIUtility.keyboardControl;
             var pivotLocal = target.PivotLocal;
 
             if (control == 0)
@@ -153,27 +130,13 @@ namespace BoundsPivot.Editor
                 Undo.IncrementCurrentGroup();
                 var standaloneUndoGroup = Undo.GetCurrentGroup();
                 Undo.SetCurrentGroupName(UndoName);
-                BoundsPivotController.ApplyInspectorTransform(
-                    target,
-                    pivotLocal,
-                    position,
-                    rotation,
-                    scale);
+                BoundsPivotController.ApplyInspectorTransform(target, pivotLocal, position, rotation, scale);
                 Undo.CollapseUndoOperations(standaloneUndoGroup);
             }
             else
             {
-                BeginUndoGroup(
-                    control,
-                    usesHotControl,
-                    target.Transform.GetInstanceID(),
-                    pivotLocal);
-                BoundsPivotController.ApplyInspectorTransform(
-                    target,
-                    editPivotLocal,
-                    position,
-                    rotation,
-                    scale);
+                BeginUndoGroup(control, usesHotControl, target.Transform.GetInstanceID(), pivotLocal);
+                BoundsPivotController.ApplyInspectorTransform(target, editPivotLocal, position, rotation, scale);
             }
 
             displayedLocalEulerAngles = rotation;
@@ -191,21 +154,13 @@ namespace BoundsPivot.Editor
                 displayedLocalEulerAngles = transform.localEulerAngles;
                 observedLocalRotation = localRotation;
             }
-            else if (Quaternion.Angle(
-                         observedLocalRotation,
-                         localRotation) > 0.0001f)
+            else if (Quaternion.Angle(observedLocalRotation, localRotation) > 0.0001f)
             {
                 var currentEulerAngles = transform.localEulerAngles;
                 displayedLocalEulerAngles = new Vector3(
-                    ClosestAngle(
-                        currentEulerAngles.x,
-                        displayedLocalEulerAngles.x),
-                    ClosestAngle(
-                        currentEulerAngles.y,
-                        displayedLocalEulerAngles.y),
-                    ClosestAngle(
-                        currentEulerAngles.z,
-                        displayedLocalEulerAngles.z));
+                    ClosestAngle(currentEulerAngles.x, displayedLocalEulerAngles.x),
+                    ClosestAngle(currentEulerAngles.y, displayedLocalEulerAngles.y),
+                    ClosestAngle(currentEulerAngles.z, displayedLocalEulerAngles.z));
                 observedLocalRotation = localRotation;
             }
 
@@ -219,10 +174,7 @@ namespace BoundsPivot.Editor
 
         private static Vector3 CleanDisplayValue(Vector3 value)
         {
-            return new Vector3(
-                CleanDisplayValue(value.x),
-                CleanDisplayValue(value.y),
-                CleanDisplayValue(value.z));
+            return new Vector3(CleanDisplayValue(value.x), CleanDisplayValue(value.y), CleanDisplayValue(value.z));
         }
 
         private static float CleanDisplayValue(float value)
@@ -230,11 +182,7 @@ namespace BoundsPivot.Editor
             return Mathf.Abs(value) < DisplayZeroThreshold ? 0f : value;
         }
 
-        private void BeginUndoGroup(
-            int control,
-            bool usesHotControl,
-            int targetId,
-            Vector3 pivotLocal)
+        private void BeginUndoGroup(int control, bool usesHotControl, int targetId, Vector3 pivotLocal)
         {
             if (undoGroup >= 0)
             {
@@ -258,11 +206,8 @@ namespace BoundsPivot.Editor
                 return;
             }
 
-            var currentControl = editUsesHotControl
-                ? GUIUtility.hotControl
-                : GUIUtility.keyboardControl;
-            if (currentControl != editControl ||
-                targetId != editTargetId)
+            var currentControl = editUsesHotControl ? GUIUtility.hotControl : GUIUtility.keyboardControl;
+            if (currentControl != editControl || targetId != editTargetId)
             {
                 FinishUndoGroup();
             }

@@ -25,8 +25,7 @@ namespace BoundsPivot.Editor
 
         internal bool HasPersistentPivot { get; }
 
-        internal Vector3 PivotLocal =>
-            LocalBounds.min + Vector3.Scale(LocalBounds.size, BoundsPivot);
+        internal Vector3 PivotLocal => LocalBounds.min + Vector3.Scale(LocalBounds.size, BoundsPivot);
 
         internal Vector3 PivotWorld => Transform.TransformPoint(PivotLocal);
 
@@ -35,9 +34,7 @@ namespace BoundsPivot.Editor
             get
             {
                 var parent = Transform.parent;
-                return parent != null
-                    ? parent.InverseTransformPoint(PivotWorld)
-                    : PivotWorld;
+                return parent != null ? parent.InverseTransformPoint(PivotWorld) : PivotWorld;
             }
         }
     }
@@ -49,9 +46,7 @@ namespace BoundsPivot.Editor
         private static int transientObjectId;
         private static Vector3 transientPivot = DefaultPivot;
 
-        internal static bool TryGetTarget(
-            out BoundsPivotTarget target,
-            out string unavailableReason)
+        internal static bool TryGetTarget(out BoundsPivotTarget target, out string unavailableReason)
         {
             target = default;
 
@@ -63,9 +58,7 @@ namespace BoundsPivot.Editor
             }
 
             var selected = Selection.activeTransform;
-            if (EditorUtility.IsPersistent(selected) ||
-                !selected.gameObject.scene.IsValid() ||
-                !selected.gameObject.scene.isLoaded)
+            if (EditorUtility.IsPersistent(selected) || !selected.gameObject.scene.IsValid() || !selected.gameObject.scene.isLoaded)
             {
                 unavailableReason = "Select an editable GameObject in a scene or Prefab Stage.";
                 return false;
@@ -83,9 +76,7 @@ namespace BoundsPivot.Editor
                 return false;
             }
 
-            var boundsPivot = BoundsPivotCache.Get(
-                selected.gameObject,
-                out var hasPersistentPivot);
+            var boundsPivot = BoundsPivotCache.Get(selected.gameObject, out var hasPersistentPivot);
 
             if (!hasPersistentPivot)
             {
@@ -99,18 +90,12 @@ namespace BoundsPivot.Editor
                 boundsPivot = transientPivot;
             }
 
-            target = new BoundsPivotTarget(
-                selected,
-                localBounds,
-                boundsPivot,
-                hasPersistentPivot);
+            target = new BoundsPivotTarget(selected, localBounds, boundsPivot, hasPersistentPivot);
             unavailableReason = string.Empty;
             return true;
         }
 
-        internal static void SetBoundsPivot(
-            in BoundsPivotTarget target,
-            Vector3 boundsPivot)
+        internal static void SetBoundsPivot(in BoundsPivotTarget target, Vector3 boundsPivot)
         {
             if (target.HasPersistentPivot)
             {
@@ -134,18 +119,13 @@ namespace BoundsPivot.Editor
         {
             var transform = target.Transform;
             var parent = transform.parent;
-            var desiredPivotWorld = parent != null
-                ? parent.TransformPoint(pivotPosition)
-                : pivotPosition;
+            var desiredPivotWorld = parent != null ? parent.TransformPoint(pivotPosition) : pivotPosition;
 
             Undo.RecordObject(transform, "Transform Around Bounds Pivot");
 
             transform.localRotation = Quaternion.Euler(localEulerAngles);
             transform.localScale = localScale;
-            CompensatePosition(
-                transform,
-                pivotLocal,
-                desiredPivotWorld);
+            CompensatePosition(transform, pivotLocal, desiredPivotWorld);
             RecordPrefabModification(transform);
 
             SceneView.RepaintAll();
@@ -163,27 +143,18 @@ namespace BoundsPivot.Editor
 
             transform.rotation = rotation;
             transform.localScale = localScale;
-            CompensatePosition(
-                transform,
-                pivotLocal,
-                desiredPivotWorld);
+            CompensatePosition(transform, pivotLocal, desiredPivotWorld);
 
             RecordPrefabModification(transform);
             SceneView.RepaintAll();
         }
 
-        private static void CompensatePosition(
-            Transform transform,
-            Vector3 pivotLocal,
-            Vector3 desiredPivotWorld)
+        private static void CompensatePosition(Transform transform, Vector3 pivotLocal, Vector3 desiredPivotWorld)
         {
-            transform.position +=
-                desiredPivotWorld - transform.TransformPoint(pivotLocal);
+            transform.position += desiredPivotWorld - transform.TransformPoint(pivotLocal);
         }
 
-        private static bool TryCalculateLocalBounds(
-            Transform selected,
-            out Bounds localBounds)
+        private static bool TryCalculateLocalBounds(Transform selected, out Bounds localBounds)
         {
             localBounds = default;
             var hasBounds = false;
@@ -192,15 +163,13 @@ namespace BoundsPivot.Editor
 
             foreach (var renderer in renderers)
             {
-                if (!renderer.enabled ||
-                    !renderer.gameObject.activeInHierarchy)
+                if (!renderer.enabled || !renderer.gameObject.activeInHierarchy)
                 {
                     continue;
                 }
 
                 var rendererBounds = renderer.localBounds;
-                var rendererToSelected =
-                    worldToSelected * renderer.localToWorldMatrix;
+                var rendererToSelected = worldToSelected * renderer.localToWorldMatrix;
                 var min = rendererBounds.min;
                 var max = rendererBounds.max;
 
@@ -210,8 +179,7 @@ namespace BoundsPivot.Editor
                         (cornerIndex & 1) == 0 ? min.x : max.x,
                         (cornerIndex & 2) == 0 ? min.y : max.y,
                         (cornerIndex & 4) == 0 ? min.z : max.z);
-                    var selectedLocalCorner =
-                        rendererToSelected.MultiplyPoint3x4(corner);
+                    var selectedLocalCorner = rendererToSelected.MultiplyPoint3x4(corner);
 
                     if (hasBounds)
                     {
@@ -219,9 +187,7 @@ namespace BoundsPivot.Editor
                     }
                     else
                     {
-                        localBounds = new Bounds(
-                            selectedLocalCorner,
-                            Vector3.zero);
+                        localBounds = new Bounds(selectedLocalCorner, Vector3.zero);
                         hasBounds = true;
                     }
                 }
