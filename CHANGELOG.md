@@ -2,6 +2,14 @@
 
 All notable changes to this package are documented in this file.
 
+## [0.1.1] - 2026-07-30
+
+### Changed
+
+- Show the settings overlay automatically only while the Bounds Pivot tool is active.
+- Use immediate Transform-style vector fields for pivot, position, rotation, and scale.
+- Apply rotation and scale around the configured virtual pivot.
+
 ## [0.1.0] - 2026-07-30
 
 ### Added

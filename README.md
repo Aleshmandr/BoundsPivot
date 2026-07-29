@@ -30,9 +30,10 @@ You can also add the dependency directly to your project's `Packages/manifest.js
 
 1. Select one GameObject with an active Renderer on it or below it.
 2. Activate **Bounds Pivot** in the Scene view Tools overlay.
-3. Set **Bounds Pivot** in the tool overlay. `(0, 0, 0)` is the lower bounds corner, `(1, 1, 1)` is the upper corner, and values outside that range are supported.
-4. Use **Pivot Position** to place the virtual pivot in parent-local coordinates, or world coordinates when the object has no parent.
-5. Move, rotate, or scale with the combined transform handle.
+3. The settings overlay appears automatically while the tool is active.
+4. Set **Bounds Pivot** in the tool overlay. `(0, 0, 0)` is the lower bounds corner, `(1, 1, 1)` is the upper corner, and values outside that range are supported.
+5. Use **Position** to place the virtual pivot in parent-local coordinates, or world coordinates when the object has no parent.
+6. Use **Rotation** and **Scale**, or the combined transform handle, to transform the object around that pivot.
 
 New objects use `(0.5, 0, 0.5)`, the center of the lower bounds face. Each saved scene object keeps its own last bounds-pivot setting in the project's `Library` cache.
 

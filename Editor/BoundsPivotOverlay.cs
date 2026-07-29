@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEditor.EditorTools;
 using UnityEditor.Overlays;
-using UnityEngine.UIElements;
+using UnityEngine;
 
 namespace BoundsPivot.Editor
 {
@@ -13,177 +13,286 @@ namespace BoundsPivot.Editor
         defaultDockZone = DockZone.LeftColumn,
         defaultDockPosition = DockPosition.Top,
         defaultLayout = Layout.Panel,
-        defaultWidth = 300,
-        minWidth = 260)]
-    internal sealed class BoundsPivotOverlay : Overlay
+        defaultWidth = 360,
+        minWidth = 320)]
+    internal sealed class BoundsPivotOverlay :
+        IMGUIOverlay,
+        ITransientOverlay
     {
-        private Button activateButton;
-        private Vector3Field boundsPivotField;
-        private Label messageLabel;
-        private Vector3Field pivotPositionField;
-        private IVisualElementScheduledItem refreshItem;
-        private bool isRefreshing;
+        private const float LabelWidth = 86f;
+        private const float FieldWidth = 52f;
+        private const float MinimumWidth = 320f;
+        private const float DefaultWidth = 360f;
+        private const float DisplayZeroThreshold = 0.0000001f;
+        private const string UndoName = "Transform Around Bounds Pivot";
+
+        private int undoGroup = -1;
+        private int editControl;
+        private int editTargetId;
+        private bool editUsesHotControl;
+        private Vector3 editPivotLocal;
+
+        private int rotationTargetId;
+        private Quaternion observedLocalRotation;
+        private Vector3 displayedLocalEulerAngles;
+
+        public bool visible =>
+            ToolManager.activeToolType == typeof(BoundsPivotTool);
 
         public override void OnCreated()
         {
             collapsedIcon = BoundsPivotIcons.CurrentTexture;
-            Selection.selectionChanged += Refresh;
-            ToolManager.activeToolChanged += Refresh;
-            Undo.undoRedoPerformed += Refresh;
-            EditorApplication.hierarchyChanged += Refresh;
-        }
-
-        public override VisualElement CreatePanelContent()
-        {
-            var root = new VisualElement();
-            root.style.minWidth = 260;
-            root.style.paddingLeft = 6;
-            root.style.paddingRight = 6;
-            root.style.paddingTop = 6;
-            root.style.paddingBottom = 6;
-
-            activateButton = new Button(ActivateTool)
+            minSize = new Vector2(MinimumWidth, 0f);
+            defaultSize = new Vector2(DefaultWidth, 0f);
+            if (size.x < MinimumWidth)
             {
-                text = "Activate Bounds Pivot"
-            };
-            activateButton.style.marginBottom = 5;
-            root.Add(activateButton);
+                size = new Vector2(DefaultWidth, size.y);
+            }
 
-            boundsPivotField = new Vector3Field("Bounds Pivot")
-            {
-                isDelayed = true
-            };
-            boundsPivotField.RegisterValueChangedCallback(
-                OnBoundsPivotChanged);
-            root.Add(boundsPivotField);
-
-            pivotPositionField = new Vector3Field("Pivot Position")
-            {
-                isDelayed = true
-            };
-            pivotPositionField.RegisterValueChangedCallback(
-                OnPivotPositionChanged);
-            root.Add(pivotPositionField);
-
-            messageLabel = new Label();
-            messageLabel.style.marginTop = 4;
-            messageLabel.style.whiteSpace = WhiteSpace.Normal;
-            root.Add(messageLabel);
-
-            refreshItem = root.schedule.Execute(RefreshIfActive).Every(100);
-            Refresh();
-            return root;
+            Selection.selectionChanged += OnSelectionChanged;
+            ToolManager.activeToolChanged += OnActiveToolChanged;
         }
 
         public override void OnWillBeDestroyed()
         {
-            refreshItem?.Pause();
-            Selection.selectionChanged -= Refresh;
-            ToolManager.activeToolChanged -= Refresh;
-            Undo.undoRedoPerformed -= Refresh;
-            EditorApplication.hierarchyChanged -= Refresh;
+            FinishUndoGroup();
+            Selection.selectionChanged -= OnSelectionChanged;
+            ToolManager.activeToolChanged -= OnActiveToolChanged;
         }
 
-        private static void ActivateTool()
+        public override void OnGUI()
         {
-            ToolManager.SetActiveTool<BoundsPivotTool>();
-        }
-
-        private void OnBoundsPivotChanged(ChangeEvent<UnityEngine.Vector3> change)
-        {
-            if (isRefreshing ||
-                !BoundsPivotController.TryGetTarget(
+            if (!BoundsPivotController.TryGetTarget(
                     out var target,
                     out _))
             {
+                FinishUndoGroup();
                 return;
             }
 
-            BoundsPivotController.SetBoundsPivot(target, change.newValue);
-            Refresh();
-        }
+            var targetId = target.Transform.GetInstanceID();
+            var previousWideMode = EditorGUIUtility.wideMode;
+            var previousLabelWidth = EditorGUIUtility.labelWidth;
+            var previousFieldWidth = EditorGUIUtility.fieldWidth;
 
-        private void OnPivotPositionChanged(
-            ChangeEvent<UnityEngine.Vector3> change)
-        {
-            if (isRefreshing ||
-                !BoundsPivotController.TryGetTarget(
-                    out var target,
-                    out _))
-            {
-                return;
-            }
-
-            BoundsPivotController.SetPivotPosition(target, change.newValue);
-            Refresh();
-        }
-
-        private void Refresh()
-        {
-            if (boundsPivotField == null ||
-                pivotPositionField == null ||
-                messageLabel == null)
-            {
-                return;
-            }
-
-            isRefreshing = true;
             try
             {
-                var toolIsActive =
-                    ToolManager.activeToolType == typeof(BoundsPivotTool);
-                var hasTarget = BoundsPivotController.TryGetTarget(
-                    out var target,
-                    out var unavailableReason);
+                EditorGUIUtility.wideMode = true;
+                EditorGUIUtility.labelWidth = LabelWidth;
+                EditorGUIUtility.fieldWidth = FieldWidth;
 
-                activateButton.style.display =
-                    toolIsActive || !hasTarget
-                        ? DisplayStyle.None
-                        : DisplayStyle.Flex;
-                boundsPivotField.SetEnabled(toolIsActive && hasTarget);
-                pivotPositionField.SetEnabled(toolIsActive && hasTarget);
-
-                if (!hasTarget)
+                EditorGUI.BeginChangeCheck();
+                var boundsPivot = EditorGUI.Vector3Field(
+                    EditorGUILayout.GetControlRect(),
+                    "Bounds Pivot",
+                    target.BoundsPivot);
+                if (EditorGUI.EndChangeCheck())
                 {
-                    messageLabel.text = unavailableReason;
-                    return;
+                    BoundsPivotController.SetBoundsPivot(
+                        target,
+                        boundsPivot);
+                    if (!BoundsPivotController.TryGetTarget(
+                            out target,
+                            out _))
+                    {
+                        return;
+                    }
                 }
 
-                boundsPivotField.SetValueWithoutNotify(target.BoundsPivot);
-                pivotPositionField.label =
-                    target.Transform.parent != null
-                        ? "Pivot Position (Parent)"
-                        : "Pivot Position (World)";
-                pivotPositionField.SetValueWithoutNotify(
-                    target.PivotPosition);
+                var localEulerAngles =
+                    GetDisplayedLocalEulerAngles(target.Transform);
 
-                if (!toolIsActive)
+                EditorGUI.BeginChangeCheck();
+                var position = EditorGUI.Vector3Field(
+                    EditorGUILayout.GetControlRect(),
+                    "Position",
+                    CleanDisplayValue(target.PivotPosition));
+                var rotation = EditorGUI.Vector3Field(
+                    EditorGUILayout.GetControlRect(),
+                    "Rotation",
+                    localEulerAngles);
+                var scale = EditorGUI.Vector3Field(
+                    EditorGUILayout.GetControlRect(),
+                    "Scale",
+                    target.Transform.localScale);
+                var transformChanged = EditorGUI.EndChangeCheck();
+
+                FinishUndoGroupIfControlChanged(targetId);
+                if (transformChanged)
                 {
-                    messageLabel.text =
-                        "Activate the tool to edit the pivot.";
-                }
-                else if (!target.HasPersistentPivot)
-                {
-                    messageLabel.text =
-                        "The pivot works now, but it cannot be cached until the scene is saved.";
-                }
-                else
-                {
-                    messageLabel.text = string.Empty;
+                    ApplyTransformEdit(
+                        target,
+                        position,
+                        rotation,
+                        scale);
                 }
             }
             finally
             {
-                isRefreshing = false;
+                EditorGUIUtility.wideMode = previousWideMode;
+                EditorGUIUtility.labelWidth = previousLabelWidth;
+                EditorGUIUtility.fieldWidth = previousFieldWidth;
             }
         }
 
-        private void RefreshIfActive()
+        private void ApplyTransformEdit(
+            in BoundsPivotTarget target,
+            Vector3 position,
+            Vector3 rotation,
+            Vector3 scale)
         {
-            if (ToolManager.activeToolType == typeof(BoundsPivotTool))
+            var hotControl = GUIUtility.hotControl;
+            var usesHotControl = hotControl != 0;
+            var control = usesHotControl
+                ? hotControl
+                : GUIUtility.keyboardControl;
+            var pivotLocal = target.PivotLocal;
+
+            if (control == 0)
             {
-                Refresh();
+                Undo.IncrementCurrentGroup();
+                var standaloneUndoGroup = Undo.GetCurrentGroup();
+                Undo.SetCurrentGroupName(UndoName);
+                BoundsPivotController.ApplyInspectorTransform(
+                    target,
+                    pivotLocal,
+                    position,
+                    rotation,
+                    scale);
+                Undo.CollapseUndoOperations(standaloneUndoGroup);
             }
+            else
+            {
+                BeginUndoGroup(
+                    control,
+                    usesHotControl,
+                    target.Transform.GetInstanceID(),
+                    pivotLocal);
+                BoundsPivotController.ApplyInspectorTransform(
+                    target,
+                    editPivotLocal,
+                    position,
+                    rotation,
+                    scale);
+            }
+
+            displayedLocalEulerAngles = rotation;
+            observedLocalRotation = target.Transform.localRotation;
+        }
+
+        private Vector3 GetDisplayedLocalEulerAngles(Transform transform)
+        {
+            var targetId = transform.GetInstanceID();
+            var localRotation = transform.localRotation;
+
+            if (rotationTargetId != targetId)
+            {
+                rotationTargetId = targetId;
+                displayedLocalEulerAngles = transform.localEulerAngles;
+                observedLocalRotation = localRotation;
+            }
+            else if (Quaternion.Angle(
+                         observedLocalRotation,
+                         localRotation) > 0.0001f)
+            {
+                var currentEulerAngles = transform.localEulerAngles;
+                displayedLocalEulerAngles = new Vector3(
+                    ClosestAngle(
+                        currentEulerAngles.x,
+                        displayedLocalEulerAngles.x),
+                    ClosestAngle(
+                        currentEulerAngles.y,
+                        displayedLocalEulerAngles.y),
+                    ClosestAngle(
+                        currentEulerAngles.z,
+                        displayedLocalEulerAngles.z));
+                observedLocalRotation = localRotation;
+            }
+
+            return displayedLocalEulerAngles;
+        }
+
+        private static float ClosestAngle(float angle, float reference)
+        {
+            return reference + Mathf.DeltaAngle(reference, angle);
+        }
+
+        private static Vector3 CleanDisplayValue(Vector3 value)
+        {
+            return new Vector3(
+                CleanDisplayValue(value.x),
+                CleanDisplayValue(value.y),
+                CleanDisplayValue(value.z));
+        }
+
+        private static float CleanDisplayValue(float value)
+        {
+            return Mathf.Abs(value) < DisplayZeroThreshold ? 0f : value;
+        }
+
+        private void BeginUndoGroup(
+            int control,
+            bool usesHotControl,
+            int targetId,
+            Vector3 pivotLocal)
+        {
+            if (undoGroup >= 0)
+            {
+                return;
+            }
+
+            Undo.IncrementCurrentGroup();
+            undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName(UndoName);
+
+            editControl = control;
+            editUsesHotControl = usesHotControl;
+            editTargetId = targetId;
+            editPivotLocal = pivotLocal;
+        }
+
+        private void FinishUndoGroupIfControlChanged(int targetId)
+        {
+            if (undoGroup < 0)
+            {
+                return;
+            }
+
+            var currentControl = editUsesHotControl
+                ? GUIUtility.hotControl
+                : GUIUtility.keyboardControl;
+            if (currentControl != editControl ||
+                targetId != editTargetId)
+            {
+                FinishUndoGroup();
+            }
+        }
+
+        private void FinishUndoGroup()
+        {
+            if (undoGroup >= 0)
+            {
+                Undo.CollapseUndoOperations(undoGroup);
+            }
+
+            undoGroup = -1;
+            editControl = 0;
+            editTargetId = 0;
+            editUsesHotControl = false;
+            editPivotLocal = default;
+        }
+
+        private void OnSelectionChanged()
+        {
+            FinishUndoGroup();
+            rotationTargetId = 0;
+            SceneView.RepaintAll();
+        }
+
+        private void OnActiveToolChanged()
+        {
+            FinishUndoGroup();
+            SceneView.RepaintAll();
         }
     }
 }

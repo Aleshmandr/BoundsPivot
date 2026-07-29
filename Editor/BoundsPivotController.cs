@@ -125,9 +125,12 @@ namespace BoundsPivot.Editor
             SceneView.RepaintAll();
         }
 
-        internal static void SetPivotPosition(
+        internal static void ApplyInspectorTransform(
             in BoundsPivotTarget target,
-            Vector3 pivotPosition)
+            Vector3 pivotLocal,
+            Vector3 pivotPosition,
+            Vector3 localEulerAngles,
+            Vector3 localScale)
         {
             var transform = target.Transform;
             var parent = transform.parent;
@@ -135,15 +138,16 @@ namespace BoundsPivot.Editor
                 ? parent.TransformPoint(pivotPosition)
                 : pivotPosition;
 
-            Undo.IncrementCurrentGroup();
-            var undoGroup = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Move Bounds Pivot");
-            Undo.RecordObject(transform, "Move Bounds Pivot");
+            Undo.RecordObject(transform, "Transform Around Bounds Pivot");
 
-            transform.position += desiredPivotWorld - target.PivotWorld;
+            transform.localRotation = Quaternion.Euler(localEulerAngles);
+            transform.localScale = localScale;
+            CompensatePosition(
+                transform,
+                pivotLocal,
+                desiredPivotWorld);
             RecordPrefabModification(transform);
 
-            Undo.CollapseUndoOperations(undoGroup);
             SceneView.RepaintAll();
         }
 
@@ -159,11 +163,22 @@ namespace BoundsPivot.Editor
 
             transform.rotation = rotation;
             transform.localScale = localScale;
-            transform.position +=
-                desiredPivotWorld - transform.TransformPoint(pivotLocal);
+            CompensatePosition(
+                transform,
+                pivotLocal,
+                desiredPivotWorld);
 
             RecordPrefabModification(transform);
             SceneView.RepaintAll();
+        }
+
+        private static void CompensatePosition(
+            Transform transform,
+            Vector3 pivotLocal,
+            Vector3 desiredPivotWorld)
+        {
+            transform.position +=
+                desiredPivotWorld - transform.TransformPoint(pivotLocal);
         }
 
         private static bool TryCalculateLocalBounds(
