@@ -18,16 +18,6 @@ In Unity, open **Window > Package Management > Package Manager**, choose **Insta
 https://github.com/Aleshmandr/BoundsPivot.git#master
 ```
 
-You can also add the dependency directly to your project's `Packages/manifest.json`:
-
-```json
-{
-  "dependencies": {
-    "com.aleshmandr.bounds-pivot": "https://github.com/Aleshmandr/BoundsPivot.git#master"
-  }
-}
-```
-
 ## Usage
 
 1. Select one GameObject with an active Renderer on it or below it.
