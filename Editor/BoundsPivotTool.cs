@@ -81,6 +81,11 @@ namespace BoundsPivot.Editor
 
         private static void DrawBounds(in BoundsPivotTarget target)
         {
+            if (Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
             using (new Handles.DrawingScope(BoundsColor, target.Transform.localToWorldMatrix))
             {
                 Handles.DrawWireCube(target.LocalBounds.center, target.LocalBounds.size);

@@ -4,6 +4,8 @@ Bounds Pivot is an editor-only transform tool for Unity. It adds a combined Move
 
 The tool does not modify meshes, create wrapper GameObjects, or add runtime components. Once an edit is complete, the scene contains only ordinary Transform values.
 
+![Bounds Pivot tool in the Unity Scene view](Documentation~/Images/BoundsPivot.png)
+
 ## Requirements
 
 - Unity 6000.0 or newer

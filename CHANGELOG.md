@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.0.0] - 2026-07-30
+
+### Changed
+
+- Promote Bounds Pivot to its first stable release.
+
+### Fixed
+
+- Draw Scene view bounds helpers only during repaint events to prevent transient editor artifacts.
+
 ## [0.1.1] - 2026-07-30
 
 ### Changed
