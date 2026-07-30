@@ -29,14 +29,8 @@ namespace BoundsPivot.Editor
 
         internal Vector3 PivotWorld => Transform.TransformPoint(PivotLocal);
 
-        internal Vector3 PivotPosition
-        {
-            get
-            {
-                var parent = Transform.parent;
-                return parent != null ? parent.InverseTransformPoint(PivotWorld) : PivotWorld;
-            }
-        }
+        internal Vector3 PivotPosition =>
+            Transform.localPosition + Transform.localRotation * Vector3.Scale(Transform.localScale, PivotLocal);
     }
 
     internal static class BoundsPivotController
@@ -118,14 +112,12 @@ namespace BoundsPivot.Editor
             Vector3 localScale)
         {
             var transform = target.Transform;
-            var parent = transform.parent;
-            var desiredPivotWorld = parent != null ? parent.TransformPoint(pivotPosition) : pivotPosition;
 
             Undo.RecordObject(transform, "Transform Around Bounds Pivot");
 
-            transform.localRotation = Quaternion.Euler(localEulerAngles);
+            TransformUtils.SetInspectorRotation(transform, localEulerAngles);
             transform.localScale = localScale;
-            CompensatePosition(transform, pivotLocal, desiredPivotWorld);
+            SetPivotPosition(transform, pivotLocal, pivotPosition);
             RecordPrefabModification(transform);
 
             SceneView.RepaintAll();
@@ -139,19 +131,22 @@ namespace BoundsPivot.Editor
             Vector3 localScale)
         {
             var transform = target.Transform;
+            var parent = transform.parent;
+            var pivotPosition = parent != null ? parent.InverseTransformPoint(desiredPivotWorld) : desiredPivotWorld;
             Undo.RecordObject(transform, "Transform Around Bounds Pivot");
 
             transform.rotation = rotation;
             transform.localScale = localScale;
-            CompensatePosition(transform, pivotLocal, desiredPivotWorld);
+            SetPivotPosition(transform, pivotLocal, pivotPosition);
 
             RecordPrefabModification(transform);
             SceneView.RepaintAll();
         }
 
-        private static void CompensatePosition(Transform transform, Vector3 pivotLocal, Vector3 desiredPivotWorld)
+        private static void SetPivotPosition(Transform transform, Vector3 pivotLocal, Vector3 pivotPosition)
         {
-            transform.position += desiredPivotWorld - transform.TransformPoint(pivotLocal);
+            transform.localPosition =
+                pivotPosition - transform.localRotation * Vector3.Scale(transform.localScale, pivotLocal);
         }
 
         private static bool TryCalculateLocalBounds(Transform selected, out Bounds localBounds)
@@ -159,7 +154,6 @@ namespace BoundsPivot.Editor
             localBounds = default;
             var hasBounds = false;
             var renderers = selected.GetComponentsInChildren<Renderer>(false);
-            var worldToSelected = selected.worldToLocalMatrix;
 
             foreach (var renderer in renderers)
             {
@@ -169,7 +163,7 @@ namespace BoundsPivot.Editor
                 }
 
                 var rendererBounds = renderer.localBounds;
-                var rendererToSelected = worldToSelected * renderer.localToWorldMatrix;
+                var rendererToSelected = GetLocalToAncestorMatrix(renderer.transform, selected);
                 var min = rendererBounds.min;
                 var max = rendererBounds.max;
 
@@ -194,6 +188,17 @@ namespace BoundsPivot.Editor
             }
 
             return hasBounds;
+        }
+
+        private static Matrix4x4 GetLocalToAncestorMatrix(Transform transform, Transform ancestor)
+        {
+            var matrix = Matrix4x4.identity;
+            for (var current = transform; current != ancestor; current = current.parent)
+            {
+                matrix = Matrix4x4.TRS(current.localPosition, current.localRotation, current.localScale) * matrix;
+            }
+
+            return matrix;
         }
 
         private static void RecordPrefabModification(Transform transform)

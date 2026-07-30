@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.0.1] - 2026-07-30
+
+### Fixed
+
+- Keep zero Position and Rotation values stable instead of exposing floating-point residuals.
+- Calculate bounds and pivot placement in local space to avoid world-matrix precision loss.
+
 ## [1.0.0] - 2026-07-30
 
 ### Changed

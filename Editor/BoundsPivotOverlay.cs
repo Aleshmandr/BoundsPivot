@@ -30,10 +30,6 @@ namespace BoundsPivot.Editor
         private bool editUsesHotControl;
         private Vector3 editPivotLocal;
 
-        private int rotationTargetId;
-        private Quaternion observedLocalRotation;
-        private Vector3 displayedLocalEulerAngles;
-
         public bool visible => ToolManager.activeToolType == typeof(BoundsPivotTool);
 
         public override void OnCreated()
@@ -87,7 +83,7 @@ namespace BoundsPivot.Editor
                     }
                 }
 
-                var localEulerAngles = GetDisplayedLocalEulerAngles(target.Transform);
+                var localEulerAngles = TransformUtils.GetInspectorRotation(target.Transform);
 
                 EditorGUI.BeginChangeCheck();
                 var position = EditorGUI.Vector3Field(
@@ -138,38 +134,6 @@ namespace BoundsPivot.Editor
                 BeginUndoGroup(control, usesHotControl, target.Transform.GetInstanceID(), pivotLocal);
                 BoundsPivotController.ApplyInspectorTransform(target, editPivotLocal, position, rotation, scale);
             }
-
-            displayedLocalEulerAngles = rotation;
-            observedLocalRotation = target.Transform.localRotation;
-        }
-
-        private Vector3 GetDisplayedLocalEulerAngles(Transform transform)
-        {
-            var targetId = transform.GetInstanceID();
-            var localRotation = transform.localRotation;
-
-            if (rotationTargetId != targetId)
-            {
-                rotationTargetId = targetId;
-                displayedLocalEulerAngles = transform.localEulerAngles;
-                observedLocalRotation = localRotation;
-            }
-            else if (Quaternion.Angle(observedLocalRotation, localRotation) > 0.0001f)
-            {
-                var currentEulerAngles = transform.localEulerAngles;
-                displayedLocalEulerAngles = new Vector3(
-                    ClosestAngle(currentEulerAngles.x, displayedLocalEulerAngles.x),
-                    ClosestAngle(currentEulerAngles.y, displayedLocalEulerAngles.y),
-                    ClosestAngle(currentEulerAngles.z, displayedLocalEulerAngles.z));
-                observedLocalRotation = localRotation;
-            }
-
-            return displayedLocalEulerAngles;
-        }
-
-        private static float ClosestAngle(float angle, float reference)
-        {
-            return reference + Mathf.DeltaAngle(reference, angle);
         }
 
         private static Vector3 CleanDisplayValue(Vector3 value)
@@ -230,7 +194,6 @@ namespace BoundsPivot.Editor
         private void OnSelectionChanged()
         {
             FinishUndoGroup();
-            rotationTargetId = 0;
             SceneView.RepaintAll();
         }
 

@@ -1,7 +1,7 @@
 {
   "name": "com.aleshmandr.bounds-pivot",
   "displayName": "Bounds Pivot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "unity": "6000.0",
   "description": "A Scene view transform tool for positioning, rotating, and scaling GameObjects around a configurable bounds-relative pivot.",
   "keywords": [
